@@ -3,12 +3,9 @@
  */
 (function (global) {
   const { escapeHtml, statusBadge, renderLoading, renderError } = global.ClassPulseAPI;
-  let topicDistChart = null;
-
   function destroyCharts() {
-    if (topicDistChart) {
-      topicDistChart.destroy();
-      topicDistChart = null;
+    if (global.ClassPulseCharts) {
+      global.ClassPulseCharts.purgeAll(["topicDistChart", "topicQuestionErrorChart"]);
     }
   }
 
@@ -303,7 +300,7 @@
         </div>
       </div>
 
-      <!-- Response Distribution + Struggling Students -->
+      <!-- Response Distribution + Question Error Rate Chart -->
       <section class="charts-grid-2">
         <div class="card">
           <div class="card-header">
@@ -312,51 +309,64 @@
               <p class="card-subtitle">${s.correctCount} correct · ${s.incorrectCount} incorrect responses</p>
             </div>
           </div>
-          <div class="card-body">
-            <div class="chart-container" style="height:220px;"><canvas id="topicDistChart"></canvas></div>
+          <div class="card-body" style="padding:12px;">
+            <div class="chart-container" style="height:230px;" id="topicDistChart"></div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Students Who Struggled (${detail.strugglingStudents.length})</h3>
-              <p class="card-subtitle">Scoring below 60% in ${escapeHtml(s.topic)} — click to open profile</p>
+              <h3 class="card-title">Question Error-Rate Comparison</h3>
+              <p class="card-subtitle">Percentage of students who answered incorrectly per item</p>
             </div>
           </div>
-          <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
-            ${
-              detail.strugglingStudents.length === 0
-                ? `<div class="empty-state">No students scored below 60% in ${escapeHtml(s.topic)}.</div>`
-                : `
-              <table class="compact-table">
-                <thead>
-                  <tr>
-                    <th>Student</th>
-                    <th>${escapeHtml(s.topic)} Acc</th>
-                    <th>Score</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${detail.strugglingStudents
-                    .map(
-                      (st) => `
-                    <tr class="clickable-row" data-open-student="${escapeHtml(st.id)}">
-                      <td>
-                        <strong>${escapeHtml(st.name)}</strong>
-                        <div class="mono" style="font-size:11px;color:#64748b;">${escapeHtml(st.id)}</div>
-                      </td>
-                      <td><span class="badge badge-critical">${st.topicAccuracy}%</span></td>
-                      <td class="tabular">${st.correctCount}/${st.totalAttempts}</td>
-                    </tr>
-                  `
-                    )
-                    .join("")}
-                </tbody>
-              </table>
-            `
-            }
+          <div class="card-body" style="padding:12px;">
+            <div class="chart-container" style="height:230px;" id="topicQuestionErrorChart"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- Struggling Students Table -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Students Who Struggled (${detail.strugglingStudents.length})</h3>
+            <p class="card-subtitle">Scoring below 60% in ${escapeHtml(s.topic)} — click to open profile</p>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:280px;overflow-y:auto;">
+          ${
+            detail.strugglingStudents.length === 0
+              ? `<div class="empty-state">No students scored below 60% in ${escapeHtml(s.topic)}.</div>`
+              : `
+            <table class="compact-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>${escapeHtml(s.topic)} Acc</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${detail.strugglingStudents
+                  .map(
+                    (st) => `
+                  <tr class="clickable-row" data-open-student="${escapeHtml(st.id)}">
+                    <td>
+                      <strong>${escapeHtml(st.name)}</strong>
+                      <div class="mono" style="font-size:11px;color:#64748b;">${escapeHtml(st.id)}</div>
+                    </td>
+                    <td><span class="badge badge-critical">${st.topicAccuracy}%</span></td>
+                    <td class="tabular">${st.correctCount}/${st.totalAttempts}</td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          `
+          }
         </div>
       </section>
     `;
@@ -389,35 +399,62 @@
       });
     });
 
-    renderTopicDistributionChart(detail.responseDistribution);
+    renderTopicDistributionChart(detail.responseDistribution, detail.questions);
   }
 
-  function renderTopicDistributionChart(dist) {
-    const ctx = document.getElementById("topicDistChart");
-    if (!ctx || typeof Chart === "undefined") return;
+  function renderTopicDistributionChart(dist, questions) {
+    const P = global.ClassPulseCharts;
+    if (!P) return;
 
-    topicDistChart = new Chart(ctx, {
-      type: "doughnut",
-      data: {
-        labels: ["Correct Responses", "Incorrect Responses"],
-        datasets: [
-          {
-            data: [dist.correct, dist.incorrect],
-            backgroundColor: ["#4ade80", "#f87171"],
-            borderColor: "#111827",
-            borderWidth: 3
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "68%",
-        plugins: {
-          legend: { position: "bottom", labels: { color: "#cbd5e1", boxWidth: 12 } }
+    P.render(
+      "topicDistChart",
+      [
+        {
+          type: "pie",
+          hole: 0.65,
+          labels: ["Correct", "Incorrect"],
+          values: [dist.correct, dist.incorrect],
+          marker: {
+            colors: ["#4ade80", "#f87171"],
+            line: { color: "#111827", width: 3 }
+          },
+          textinfo: "percent",
+          textfont: { color: "#0b1120", size: 12 },
+          hovertemplate: "<b>%{label}</b>: %{value} responses (%{percent})<extra></extra>"
         }
+      ],
+      {
+        margin: { t: 12, r: 12, b: 28, l: 12 },
+        showlegend: true,
+        legend: { orientation: "h", x: 0.25, y: -0.08, font: { color: "#cbd5e1", size: 11.5 } }
       }
-    });
+    );
+
+    const qs = [...(questions || [])].sort((a, b) => a.accuracy - b.accuracy);
+    P.render(
+      "topicQuestionErrorChart",
+      [
+        {
+          type: "bar",
+          orientation: "h",
+          y: qs.map((q) => q.id).reverse(),
+          x: qs.map((q) => Math.round((100 - q.accuracy) * 10) / 10).reverse(),
+          text: qs.map((q) => `${(100 - q.accuracy).toFixed(1)}% wrong`).reverse(),
+          textposition: "auto",
+          textfont: { color: "#0b1120", size: 11 },
+          marker: {
+            color: qs.map((q) => (q.accuracy < 60 ? "#f87171" : q.accuracy < 75 ? "#fbbf24" : "#4ade80")).reverse()
+          },
+          customdata: qs.map((q) => q.subtopic).reverse(),
+          hovertemplate: "<b>%{y}</b> — %{customdata}<br>Incorrect Rate: <b>%{x:.1f}%</b><extra></extra>"
+        }
+      ],
+      {
+        margin: { t: 14, r: 18, b: 36, l: 54 },
+        xaxis: { range: [0, 100], ticksuffix: "%", gridcolor: "#1e293b", color: "#64748b" },
+        yaxis: { color: "#e2e8f0", gridcolor: "rgba(0,0,0,0)" }
+      }
+    );
   }
 
   global.ClassPulseInsights = {

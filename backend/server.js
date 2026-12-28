@@ -42,6 +42,7 @@ app.get("/api/health", (req, res) => {
     status: "ok",
     service: "ClassPulse API",
     dataset: "Demo Dataset (Grade 8A)",
+    dataSource: analyticsService.getActiveDataSource(),
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim())
   });
 });

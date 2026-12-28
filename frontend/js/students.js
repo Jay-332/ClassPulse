@@ -4,7 +4,6 @@
 (function (global) {
   const { escapeHtml, statusBadge, renderLoading, renderError, formatDateTime } =
     global.ClassPulseAPI;
-  let studentTopicChart = null;
 
   const state = {
     search: "",
@@ -14,9 +13,8 @@
   };
 
   function destroyCharts() {
-    if (studentTopicChart) {
-      studentTopicChart.destroy();
-      studentTopicChart = null;
+    if (global.ClassPulseCharts) {
+      global.ClassPulseCharts.purge("studentTopicChart");
     }
   }
 
@@ -240,7 +238,7 @@
               </div>
             </div>
             <div class="card-body">
-              <div class="chart-container" style="height:240px;"><canvas id="studentTopicChart"></canvas></div>
+              <div class="chart-container" style="height:240px;" id="studentTopicChart"></div>
             </div>
           </div>
 
@@ -352,35 +350,33 @@
   }
 
   function renderStudentTopicChart(topicBreakdown) {
-    const ctx = document.getElementById("studentTopicChart");
-    if (!ctx || typeof Chart === "undefined") return;
+    const P = global.ClassPulseCharts;
+    if (!P) return;
 
-    studentTopicChart = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels: topicBreakdown.map((t) => t.topic),
-        datasets: [
-          {
-            label: "Student Accuracy (%)",
-            data: topicBreakdown.map((t) => t.accuracy),
-            backgroundColor: topicBreakdown.map((t) =>
+    P.render(
+      "studentTopicChart",
+      [
+        {
+          type: "bar",
+          x: topicBreakdown.map((t) => t.topic),
+          y: topicBreakdown.map((t) => t.accuracy),
+          text: topicBreakdown.map((t) => `${t.accuracy}%`),
+          textposition: "outside",
+          textfont: { color: "#f1f5f9", size: 11.5 },
+          marker: {
+            color: topicBreakdown.map((t) =>
               t.accuracy >= 75 ? "#4ade80" : t.accuracy >= 60 ? "#fbbf24" : "#f87171"
-            ),
-            borderRadius: 6,
-            barThickness: 28
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { min: 0, max: 100, ticks: { color: "#64748b", callback: (v) => `${v}%` }, grid: { color: "#1e293b" }, border: { display: false } },
-          x: { ticks: { color: "#94a3b8" }, grid: { display: false }, border: { display: false } }
+            )
+          },
+          hovertemplate: "<b>%{x}</b><br>Accuracy: <b>%{y:.1f}%</b><extra></extra>"
         }
+      ],
+      {
+        margin: { t: 22, r: 12, b: 36, l: 44 },
+        xaxis: { color: "#e2e8f0", gridcolor: "rgba(0,0,0,0)" },
+        yaxis: { range: [0, 110], ticksuffix: "%", gridcolor: "#1e293b", color: "#64748b" }
       }
-    });
+    );
   }
 
   global.ClassPulseStudents = {

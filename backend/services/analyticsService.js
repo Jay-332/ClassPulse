@@ -12,13 +12,16 @@ const {
   computeScoreDistribution
 } = require("../utils/calculations");
 
+const { getFirestoreDb, isFirestoreConfigured } = require("./firestoreClient");
+
 const DATA_DIR = path.join(__dirname, "..", "data");
+const CACHE_TTL_MS = 60 * 1000;
+let firestoreCache = { data: null, expiresAt: 0 };
 
 /**
  * Data Access Abstraction.
- * Currently reads fictional JSON datasets from backend/data/.
- * Structured so Supabase PostgreSQL queries can replace readJsonData() later
- * without changing analytics or API route contracts.
+ * Reads from Cloud Firestore when server-side Firebase Admin credentials are set,
+ * otherwise falls back transparently to backend/data/*.json demo records.
  */
 function readJsonFile(filename) {
   const fullPath = path.join(DATA_DIR, filename);
@@ -26,11 +29,55 @@ function readJsonFile(filename) {
   return JSON.parse(raw);
 }
 
+async function readRawCollections() {
+  const db = getFirestoreDb();
+  if (db) {
+    const now = Date.now();
+    if (firestoreCache.data && now < firestoreCache.expiresAt) {
+      return firestoreCache.data;
+    }
+    try {
+      const [studentsSnap, worksheetsSnap, questionsSnap, responsesSnap] = await Promise.all([
+        db.collection("students").get(),
+        db.collection("worksheets").get(),
+        db.collection("questions").get(),
+        db.collection("responses").get()
+      ]);
+
+      // Guard against an empty unseeded Firestore DB so the live app never blanks out
+      if (!studentsSnap.empty && !responsesSnap.empty) {
+        const result = {
+          source: "firestore",
+          allStudents: studentsSnap.docs.map((d) => d.data()),
+          allWorksheets: worksheetsSnap.docs.map((d) => d.data()),
+          allQuestions: questionsSnap.docs.map((d) => d.data()),
+          allResponses: responsesSnap.docs.map((d) => d.data())
+        };
+        firestoreCache = { data: result, expiresAt: now + CACHE_TTL_MS };
+        return result;
+      }
+      console.warn("[ClassPulse Firestore] Collections empty; falling back to local JSON dataset.");
+    } catch (err) {
+      console.warn("[ClassPulse Firestore] Read error; falling back to local JSON dataset:", err.message);
+    }
+  }
+
+  return {
+    source: "json-demo",
+    allStudents: readJsonFile("students.json"),
+    allWorksheets: readJsonFile("worksheets.json"),
+    allQuestions: readJsonFile("questions.json"),
+    allResponses: readJsonFile("responses.json")
+  };
+}
+
+function getActiveDataSource() {
+  return isFirestoreConfigured() ? "firestore (configured)" : "json-demo";
+}
+
 async function loadDataset(classFilter = "Grade 8A") {
-  const allStudents = readJsonFile("students.json");
-  const allWorksheets = readJsonFile("worksheets.json");
-  const allQuestions = readJsonFile("questions.json");
-  const allResponses = readJsonFile("responses.json");
+  const { source, allStudents, allWorksheets, allQuestions, allResponses } =
+    await readRawCollections();
 
   const students = classFilter
     ? allStudents.filter((s) => s.class === classFilter)
@@ -52,6 +99,7 @@ async function loadDataset(classFilter = "Grade 8A") {
   const questionMap = new Map(questions.map((q) => [q.id, q]));
 
   return {
+    source,
     students,
     worksheets,
     questions,
@@ -177,6 +225,7 @@ async function getDashboardAnalytics(classFilter = "Grade 8A") {
 
   return {
     datasetLabel: "Demo Dataset",
+    dataSource: dataset.source || "json-demo",
     classInfo: {
       name: classFilter,
       subject: "Mathematics",
@@ -729,6 +778,7 @@ async function getAiRecommendations(classFilter = "Grade 8A") {
 }
 
 module.exports = {
+  getActiveDataSource,
   getDashboardAnalytics,
   getAllTopicInsights,
   getTopicInsightDetail,

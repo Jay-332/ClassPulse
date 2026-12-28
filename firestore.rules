@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// ===============================================================
+// ClassPulse — Cloud Firestore Security Rules (Server-Only Mode)
+// ===============================================================
+//
+// Architecture:
+//   - ClassPulse uses a Node.js + Express.js backend (and Vercel
+//     serverless function) that accesses Cloud Firestore exclusively
+//     via the Firebase Admin SDK using server-side credentials.
+//   - The Vanilla JS frontend NEVER connects to Cloud Firestore
+//     directly and has no Firebase Auth client login.
+//   - Firebase Admin SDK bypasses these Security Rules using IAM.
+//   - Therefore, ALL client-side reads and writes are denied by
+//     default across every collection and subcollection.
+//
+// Note on Helper Functions & Domain Validators:
+//   - Client-facing helper functions (e.g., isAuthenticated, isOwner,
+//     uidUnchanged, uidNotModified) and domain validators are
+//     intentionally omitted here because no client access is allowed
+//     and unused functions trigger Firestore compiler warnings.
+//   - If direct browser/client Firestore access is ever introduced
+//     later, enforce Firebase Auth, strict RBAC/ownership checks,
+//     immutable field guards, size bounds, strict schema checks, and
+//     domain validator functions on BOTH create and update rules.
+//
+// ===============================================================
+// Assumed Data Model (Derived from backend/data/*.json)
+// ===============================================================
+//
+// Collection: students
+// Document ID: student ID string (e.g., "STU-8A-01")
+// Fields:
+//   - id: string (required, immutable)
+//   - name: string (required, PII)
+//   - class: string (required)
+//   - rollNumber: int (required)
+//   - email: string (required, PII)
+//
+// Collection: worksheets
+// Document ID: worksheet ID string (e.g., "WS-01")
+// Fields:
+//   - id: string (required, immutable)
+//   - title: string (required)
+//   - subject: string (required)
+//   - class: string (required)
+//   - topics: list of strings (required)
+//   - questionCount: int (required)
+//   - maxMarks: int (required)
+//   - assignedDate: string (required, YYYY-MM-DD; prefer timestamp on migration if queried by range)
+//   - submissionDate: string (required, YYYY-MM-DD; prefer timestamp on migration if queried by range)
+//
+// Collection: questions
+// Document ID: question ID string (e.g., "Q-01")
+// Fields:
+//   - id: string (required, immutable)
+//   - worksheetId: string (required)
+//   - topic: string (required)
+//   - subtopic: string (required)
+//   - maxMarks: int (required)
+//   - text: string (required)
+//   - correctAnswer: string (required, sensitive answer key)
+//   - wrongAnswers: list of strings (required)
+//   - difficulty: string (required, enum: 'Easy' | 'Medium' | 'Hard')
+//
+// Collection: responses
+// Document ID: response ID string (e.g., "RES-0001")
+// Fields:
+//   - id: string (required, immutable)
+//   - studentId: string (required)
+//   - worksheetId: string (required)
+//   - questionId: string (required)
+//   - submittedAnswer: string (required)
+//   - isCorrect: bool (required)
+//   - marksAwarded: number (required)
+//   - maxMarks: number (required)
+//   - submissionDate: string (required, YYYY-MM-DD)
+//   - submittedAt: string (required, ISO 8601 date-time; prefer timestamp on migration if queried by range)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Explicitly lock down all planned ClassPulse collections against
+    // any direct client SDK or REST API access (Admin SDK bypasses rules).
+
+    match /students/{studentId} {
+      allow read, write: if false;
+    }
+
+    match /worksheets/{worksheetId} {
+      allow read, write: if false;
+    }
+
+    match /questions/{questionId} {
+      allow read, write: if false;
+    }
+
+    match /responses/{responseId} {
+      allow read, write: if false;
+    }
+
+    // Global default-deny catch-all for all documents and nested subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -115,12 +115,9 @@
   /* ========================================================================
      DATA TRACEABILITY DRAWER: Question -> Student Responses -> Worksheet
      ======================================================================== */
-  let drawerChartInstance = null;
-
   function destroyDrawerChart() {
-    if (drawerChartInstance) {
-      drawerChartInstance.destroy();
-      drawerChartInstance = null;
+    if (global.ClassPulseCharts) {
+      global.ClassPulseCharts.purge("drawerBreakdownChart");
     }
   }
 
@@ -206,7 +203,7 @@
           <div class="drawer-insight-grid">
             <div style="background:#0b1120;border:1px solid #334155;border-radius:12px;padding:14px 16px;">
               <div style="font-size:13px;font-weight:600;color:#f1f5f9;margin-bottom:8px;">Response Breakdown</div>
-              <div style="position:relative;height:140px;width:100%;"><canvas id="drawerBreakdownChart"></canvas></div>
+              <div style="position:relative;height:145px;width:100%;" id="drawerBreakdownChart"></div>
             </div>
             <div style="background:#0b1120;border:1px solid #334155;border-radius:12px;padding:14px 16px;">
               <div style="font-size:13px;font-weight:600;color:#f1f5f9;margin-bottom:10px;">Common Incorrect Answers</div>
@@ -295,31 +292,32 @@
           </div>
         `;
 
-        // Breakdown chart
-        const chartEl = document.getElementById("drawerBreakdownChart");
-        if (chartEl && typeof Chart !== "undefined") {
-          drawerChartInstance = new Chart(chartEl, {
-            type: "doughnut",
-            data: {
-              labels: [`Correct (${sum.correctResponses})`, `Incorrect (${sum.incorrectResponses})`],
-              datasets: [
-                {
-                  data: [sum.correctResponses, sum.incorrectResponses],
-                  backgroundColor: ["#4ade80", "#f87171"],
-                  borderColor: "#0b1120",
-                  borderWidth: 3
-                }
-              ]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              cutout: "66%",
-              plugins: {
-                legend: { position: "right", labels: { color: "#cbd5e1", boxWidth: 10, font: { size: 11.5 } } }
+        // Breakdown pie chart via Plotly.js
+        if (global.ClassPulseCharts) {
+          global.ClassPulseCharts.render(
+            "drawerBreakdownChart",
+            [
+              {
+                type: "pie",
+                hole: 0.65,
+                labels: [`Correct (${sum.correctResponses})`, `Incorrect (${sum.incorrectResponses})`],
+                values: [sum.correctResponses, sum.incorrectResponses],
+                marker: {
+                  colors: ["#4ade80", "#f87171"],
+                  line: { color: "#0b1120", width: 3 }
+                },
+                textinfo: "percent",
+                textfont: { color: "#0b1120", size: 11 },
+                hovertemplate: "<b>%{label}</b> (%{percent})<extra></extra>"
               }
-            }
-          });
+            ],
+            {
+              margin: { t: 6, r: 6, b: 6, l: 6 },
+              showlegend: true,
+              legend: { x: 1, y: 0.5, font: { color: "#cbd5e1", size: 11 } }
+            },
+            { displayModeBar: false }
+          );
         }
 
         document.getElementById("drawerOpenWorksheetBtn").addEventListener("click", () => {
@@ -570,11 +568,15 @@
             <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
               <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #1e293b;">
                 <span style="color:#94a3b8;">Active Storage Provider</span>
-                <strong style="color:#f1f5f9;">Local JSON Repository (backend/data/*.json)</strong>
+                <strong style="color:#f1f5f9;">${
+                  health && health.dataSource && health.dataSource.startsWith("firestore")
+                    ? "Cloud Firestore (asia-south1 · Server-Side Admin SDK)"
+                    : "Local JSON Repository (backend/data/*.json)"
+                }</strong>
               </div>
               <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #1e293b;">
-                <span style="color:#94a3b8;">Database Readiness</span>
-                <strong style="color:#f1f5f9;">Firebase Firestore Adapter Ready</strong>
+                <span style="color:#94a3b8;">Firebase Project</span>
+                <strong class="mono" style="color:#c7d2fe;">classpulse-grade8a-2026-ce7a6 (asia-south1)</strong>
               </div>
               <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #1e293b;">
                 <span style="color:#94a3b8;">Backend Health Status</span>

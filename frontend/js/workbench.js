@@ -6,12 +6,9 @@
 (function (global) {
   const { escapeHtml, statusBadge, renderLoading, renderError, formatDateTime } =
     global.ClassPulseAPI;
-  let wbTrendChart = null;
-
   function destroyCharts() {
-    if (wbTrendChart) {
-      wbTrendChart.destroy();
-      wbTrendChart = null;
+    if (global.ClassPulseCharts) {
+      global.ClassPulseCharts.purge("wbTrendChart");
     }
   }
 
@@ -112,7 +109,7 @@
                 </div>
                 <span class="badge badge-attention">${dashboard.kpis.studentsRequiringAttention.count} need attention</span>
               </div>
-              <div style="position:relative;height:95px;width:100%;"><canvas id="wbTrendChart"></canvas></div>
+              <div style="position:relative;height:95px;width:100%;" id="wbTrendChart"></div>
             </div>
           </section>
 
@@ -353,46 +350,31 @@
   }
 
   function renderCompactTrend(trends) {
-    destroyCharts();
-    const ctx = document.getElementById("wbTrendChart");
-    if (!ctx || typeof Chart === "undefined") return;
+    const P = global.ClassPulseCharts;
+    if (!P) return;
 
-    const c2d = ctx.getContext("2d");
-    const grad = c2d.createLinearGradient(0, 0, 0, 95);
-    grad.addColorStop(0, "rgba(129, 140, 248, 0.3)");
-    grad.addColorStop(1, "rgba(129, 140, 248, 0)");
-
-    wbTrendChart = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: trends.map((t) => t.worksheetId),
-        datasets: [
-          {
-            data: trends.map((t) => t.accuracy),
-            borderColor: "#818cf8",
-            backgroundColor: grad,
-            borderWidth: 2,
-            pointRadius: 4,
-            pointBackgroundColor: "#818cf8",
-            fill: true,
-            tension: 0.25
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { display: false, min: 40, max: 100 },
-          x: {
-            ticks: { color: "#94a3b8", font: { size: 11 } },
-            grid: { display: false },
-            border: { display: false }
-          }
+    P.render(
+      "wbTrendChart",
+      [
+        {
+          type: "scatter",
+          mode: "lines+markers",
+          x: trends.map((t) => t.worksheetId),
+          y: trends.map((t) => t.accuracy),
+          line: { color: "#818cf8", width: 2.2, shape: "spline" },
+          marker: { size: 7, color: "#818cf8" },
+          fill: "tozeroy",
+          fillcolor: "rgba(129, 140, 248, 0.16)",
+          hovertemplate: "<b>%{x}</b>: %{y:.1f}% accuracy<extra></extra>"
         }
-      }
-    });
+      ],
+      {
+        margin: { t: 8, r: 26, b: 24, l: 26 },
+        xaxis: { color: "#94a3b8", gridcolor: "rgba(0,0,0,0)", automargin: true },
+        yaxis: { visible: false, range: [40, 100] }
+      },
+      { displayModeBar: false }
+    );
   }
 
   global.ClassPulseWorkbench = {
