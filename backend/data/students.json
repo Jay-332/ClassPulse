@@ -1,0 +1,282 @@
+[
+    {
+        "id":  "STU-8A-01",
+        "name":  "Aarav Sharma",
+        "class":  "Grade 8A",
+        "rollNumber":  1,
+        "email":  "aarav.sharma@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-02",
+        "name":  "Maya Patel",
+        "class":  "Grade 8A",
+        "rollNumber":  2,
+        "email":  "maya.patel@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-03",
+        "name":  "Liam O\u0027Connor",
+        "class":  "Grade 8A",
+        "rollNumber":  3,
+        "email":  "liam.o.connor@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-04",
+        "name":  "Sophia Chen",
+        "class":  "Grade 8A",
+        "rollNumber":  4,
+        "email":  "sophia.chen@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-05",
+        "name":  "Noah Williams",
+        "class":  "Grade 8A",
+        "rollNumber":  5,
+        "email":  "noah.williams@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-06",
+        "name":  "Zara Al-Mansoor",
+        "class":  "Grade 8A",
+        "rollNumber":  6,
+        "email":  "zara.al.mansoor@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-07",
+        "name":  "Ethan Brooks",
+        "class":  "Grade 8A",
+        "rollNumber":  7,
+        "email":  "ethan.brooks@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-08",
+        "name":  "Ananya Iyer",
+        "class":  "Grade 8A",
+        "rollNumber":  8,
+        "email":  "ananya.iyer@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-09",
+        "name":  "Lucas Martinez",
+        "class":  "Grade 8A",
+        "rollNumber":  9,
+        "email":  "lucas.martinez@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-10",
+        "name":  "Chloe Dubois",
+        "class":  "Grade 8A",
+        "rollNumber":  10,
+        "email":  "chloe.dubois@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-11",
+        "name":  "Rohan Verma",
+        "class":  "Grade 8A",
+        "rollNumber":  11,
+        "email":  "rohan.verma@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-12",
+        "name":  "Olivia Bennett",
+        "class":  "Grade 8A",
+        "rollNumber":  12,
+        "email":  "olivia.bennett@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-13",
+        "name":  "Mateo Silva",
+        "class":  "Grade 8A",
+        "rollNumber":  13,
+        "email":  "mateo.silva@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-14",
+        "name":  "Hannah Kim",
+        "class":  "Grade 8A",
+        "rollNumber":  14,
+        "email":  "hannah.kim@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-15",
+        "name":  "Kabir Nair",
+        "class":  "Grade 8A",
+        "rollNumber":  15,
+        "email":  "kabir.nair@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-16",
+        "name":  "Emma Thompson",
+        "class":  "Grade 8A",
+        "rollNumber":  16,
+        "email":  "emma.thompson@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-17",
+        "name":  "Julian Foster",
+        "class":  "Grade 8A",
+        "rollNumber":  17,
+        "email":  "julian.foster@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-18",
+        "name":  "Priya Deshmukh",
+        "class":  "Grade 8A",
+        "rollNumber":  18,
+        "email":  "priya.deshmukh@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-19",
+        "name":  "Caleb Wright",
+        "class":  "Grade 8A",
+        "rollNumber":  19,
+        "email":  "caleb.wright@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-20",
+        "name":  "Isla MacLeod",
+        "class":  "Grade 8A",
+        "rollNumber":  20,
+        "email":  "isla.macleod@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-21",
+        "name":  "Siddharth Rao",
+        "class":  "Grade 8A",
+        "rollNumber":  21,
+        "email":  "siddharth.rao@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-22",
+        "name":  "Ava Rodriguez",
+        "class":  "Grade 8A",
+        "rollNumber":  22,
+        "email":  "ava.rodriguez@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-23",
+        "name":  "Daniel Park",
+        "class":  "Grade 8A",
+        "rollNumber":  23,
+        "email":  "daniel.park@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-24",
+        "name":  "Meera Krishnan",
+        "class":  "Grade 8A",
+        "rollNumber":  24,
+        "email":  "meera.krishnan@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-25",
+        "name":  "Owen Gallagher",
+        "class":  "Grade 8A",
+        "rollNumber":  25,
+        "email":  "owen.gallagher@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-26",
+        "name":  "Nadia Hassan",
+        "class":  "Grade 8A",
+        "rollNumber":  26,
+        "email":  "nadia.hassan@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-27",
+        "name":  "Samuel Goldstein",
+        "class":  "Grade 8A",
+        "rollNumber":  27,
+        "email":  "samuel.goldstein@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-28",
+        "name":  "Tara Kulkarni",
+        "class":  "Grade 8A",
+        "rollNumber":  28,
+        "email":  "tara.kulkarni@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-29",
+        "name":  "Benjamin Hayes",
+        "class":  "Grade 8A",
+        "rollNumber":  29,
+        "email":  "benjamin.hayes@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-30",
+        "name":  "Elena Popova",
+        "class":  "Grade 8A",
+        "rollNumber":  30,
+        "email":  "elena.popova@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-31",
+        "name":  "Vikram Malhotra",
+        "class":  "Grade 8A",
+        "rollNumber":  31,
+        "email":  "vikram.malhotra@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-32",
+        "name":  "Grace Holloway",
+        "class":  "Grade 8A",
+        "rollNumber":  32,
+        "email":  "grace.holloway@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-33",
+        "name":  "Leo Lindqvist",
+        "class":  "Grade 8A",
+        "rollNumber":  33,
+        "email":  "leo.lindqvist@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-34",
+        "name":  "Diya Chatterjee",
+        "class":  "Grade 8A",
+        "rollNumber":  34,
+        "email":  "diya.chatterjee@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-35",
+        "name":  "Isaac Mensah",
+        "class":  "Grade 8A",
+        "rollNumber":  35,
+        "email":  "isaac.mensah@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-36",
+        "name":  "Ruby Alvarez",
+        "class":  "Grade 8A",
+        "rollNumber":  36,
+        "email":  "ruby.alvarez@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-37",
+        "name":  "Arjun Joshi",
+        "class":  "Grade 8A",
+        "rollNumber":  37,
+        "email":  "arjun.joshi@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-38",
+        "name":  "Natalie Fischer",
+        "class":  "Grade 8A",
+        "rollNumber":  38,
+        "email":  "natalie.fischer@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-39",
+        "name":  "Gabriel Costa",
+        "class":  "Grade 8A",
+        "rollNumber":  39,
+        "email":  "gabriel.costa@student.classpulse.edu"
+    },
+    {
+        "id":  "STU-8A-40",
+        "name":  "Sanya Kapoor",
+        "class":  "Grade 8A",
+        "rollNumber":  40,
+        "email":  "sanya.kapoor@student.classpulse.edu"
+    }
+]

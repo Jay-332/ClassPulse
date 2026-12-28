@@ -1,0 +1,46 @@
+[
+    {
+        "id":  "WS-01",
+        "title":  "Number Systems \u0026 Proportions Diagnostic",
+        "subject":  "Mathematics",
+        "class":  "Grade 8A",
+        "topics":  [
+                       "Fractions",
+                       "Decimals",
+                       "Percentages"
+                   ],
+        "questionCount":  5,
+        "maxMarks":  20,
+        "assignedDate":  "2026-12-05",
+        "submissionDate":  "2026-12-08"
+    },
+    {
+        "id":  "WS-02",
+        "title":  "Core Algebra \u0026 Fraction Applications",
+        "subject":  "Mathematics",
+        "class":  "Grade 8A",
+        "topics":  [
+                       "Fractions",
+                       "Algebra"
+                   ],
+        "questionCount":  5,
+        "maxMarks":  20,
+        "assignedDate":  "2026-12-12",
+        "submissionDate":  "2026-12-15"
+    },
+    {
+        "id":  "WS-03",
+        "title":  "Geometry, Rates \u0026 Applied Arithmetic",
+        "subject":  "Mathematics",
+        "class":  "Grade 8A",
+        "topics":  [
+                       "Geometry",
+                       "Percentages",
+                       "Decimals"
+                   ],
+        "questionCount":  5,
+        "maxMarks":  20,
+        "assignedDate":  "2026-12-19",
+        "submissionDate":  "2026-12-22"
+    }
+]
