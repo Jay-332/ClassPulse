@@ -12,10 +12,11 @@
     if (window.location.protocol === "file:") {
       return DEFAULT_LOCAL_API;
     }
-    // If served via Express on port 5000 (or unified Render/Node host), use same origin.
+    // If served via Express on port 5000 (or unified Vercel/Render host), use same origin.
     // If served via a separate static dev port (e.g. 5500, 8080, 3000), point to backend :5000.
-    const port = window.location.port;
-    if (port && port !== "5000" && window.location.hostname === "localhost") {
+    const { port, hostname } = window.location;
+    const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
+    if (port && port !== "5000" && isLocalHost) {
       return DEFAULT_LOCAL_API;
     }
     return window.location.origin;
@@ -87,11 +88,11 @@
     return `
       <div class="card">
         <div class="error-state">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2">
             <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
           </svg>
           <div>
-            <strong style="color:#0f172a;display:block;margin-bottom:4px;">Unable to load analytics data</strong>
+            <strong style="color:#f1f5f9;display:block;margin-bottom:4px;">Unable to load analytics data</strong>
             <span>${escapeHtml(message)}</span>
           </div>
           ${

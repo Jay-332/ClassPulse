@@ -31,27 +31,27 @@
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                   <span class="badge badge-indigo">${escapeHtml(w.id)} · ${escapeHtml(w.subject)}</span>
-                  <span style="font-size:12px;color:#64748b;">${escapeHtml(w.submissionDate)}</span>
+                  <span style="font-size:12px;color:#94a3b8;">${escapeHtml(w.submissionDate)}</span>
                 </div>
-                <h3 style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">${escapeHtml(w.title)}</h3>
+                <h3 style="margin:0 0 8px;font-size:16px;font-weight:700;color:#f1f5f9;">${escapeHtml(w.title)}</h3>
                 <div class="tag-row" style="margin-bottom:12px;">
                   ${w.topics.map((t) => `<span class="topic-tag">${escapeHtml(t)}</span>`).join("")}
                 </div>
               </div>
 
-              <div style="border-top:1px solid #e2e8f0;padding-top:12px;">
+              <div style="border-top:1px solid #1e293b;padding-top:12px;">
                 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
                   <div>
-                    <div style="font-size:11px;color:#64748b;">Questions</div>
-                    <div class="tabular" style="font-weight:700;">${w.questionCount}</div>
+                    <div style="font-size:11px;color:#94a3b8;">Questions</div>
+                    <div class="tabular" style="font-weight:700;color:#f1f5f9;">${w.questionCount}</div>
                   </div>
                   <div>
-                    <div style="font-size:11px;color:#64748b;">Submissions</div>
-                    <div class="tabular" style="font-weight:700;">${w.submissionCount}/${w.totalStudents}</div>
+                    <div style="font-size:11px;color:#94a3b8;">Submissions</div>
+                    <div class="tabular" style="font-weight:700;color:#f1f5f9;">${w.submissionCount}/${w.totalStudents}</div>
                   </div>
                   <div>
-                    <div style="font-size:11px;color:#64748b;">Avg Marks</div>
-                    <div class="tabular" style="font-weight:700;">${w.averageMarks}/${w.maxMarks} (${w.averageMarksPct}%)</div>
+                    <div style="font-size:11px;color:#94a3b8;">Avg Marks</div>
+                    <div class="tabular" style="font-weight:700;color:#f1f5f9;">${w.averageMarks}/${w.maxMarks} (${w.averageMarksPct}%)</div>
                   </div>
                 </div>
                 <button class="btn btn-secondary btn-sm" style="width:100%;">Inspect Worksheet &amp; Submissions →</button>
@@ -138,8 +138,8 @@
                     <td><strong>${escapeHtml(q.id)}</strong></td>
                     <td><span class="topic-tag">${escapeHtml(q.topic)}</span></td>
                     <td style="max-width:360px;">
-                      <div style="font-weight:600;color:#0f172a;">${escapeHtml(q.text)}</div>
-                      <div style="font-size:11.5px;color:#64748b;">Subtopic: ${escapeHtml(q.subtopic)} · ${q.maxMarks} marks</div>
+                      <div style="font-weight:600;color:#f1f5f9;">${escapeHtml(q.text)}</div>
+                      <div style="font-size:11.5px;color:#94a3b8;">Subtopic: ${escapeHtml(q.subtopic)} · ${q.maxMarks} marks</div>
                     </td>
                     <td><span class="answer-chip expected">${escapeHtml(q.correctAnswer)}</span></td>
                     <td class="tabular">
@@ -190,14 +190,14 @@
                   .map(
                     (sub, idx) => `
                   <tr class="clickable-row" data-inspect-sub="${idx}">
-                    <td class="tabular"><strong>${escapeHtml(sub.studentId)}</strong></td>
+                    <td class="mono" style="color:#94a3b8;"><strong>${escapeHtml(sub.studentId)}</strong></td>
                     <td><strong>${escapeHtml(sub.studentName)}</strong></td>
                     <td class="tabular"><strong>${sub.marksObtained}/${sub.maxMarks}</strong> (${sub.percentage}%)</td>
                     <td class="tabular">${statusBadge(
                       sub.accuracy >= 75 ? "good" : sub.accuracy >= 60 ? "attention" : "critical",
                       `${sub.accuracy}% (${sub.correctCount}/${sub.questionCount})`
                     )}</td>
-                    <td style="font-size:12px;color:#64748b;">${escapeHtml(formatDateTime(sub.submittedAt))}</td>
+                    <td style="font-size:12px;color:#94a3b8;">${escapeHtml(formatDateTime(sub.submittedAt))}</td>
                     <td><button class="btn btn-secondary btn-sm">Inspect Submission →</button></td>
                   </tr>
                 `

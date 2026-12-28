@@ -13,7 +13,27 @@ const analyticsService = require("./services/analyticsService");
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+// Configurable CORS: set CORS_ORIGIN (comma-separated) for cross-origin production setups.
+// When unset, allows same-origin Vercel requests and local dev origins cleanly.
+const allowedOrigins = (process.env.CORS_ORIGIN || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.use(
+  cors(
+    allowedOrigins.length > 0
+      ? {
+          origin(origin, callback) {
+            if (!origin || allowedOrigins.includes(origin)) {
+              return callback(null, true);
+            }
+            return callback(new Error(`Origin ${origin} not allowed by CORS`));
+          }
+        }
+      : undefined
+  )
+);
 app.use(express.json());
 
 // Health check

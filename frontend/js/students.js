@@ -111,12 +111,12 @@
                     .map(
                       (s) => `
                     <tr class="clickable-row" data-student-id="${escapeHtml(s.id)}">
-                      <td class="tabular"><strong>${escapeHtml(s.id)}</strong></td>
+                      <td class="mono" style="color:#94a3b8;"><strong>${escapeHtml(s.id)}</strong></td>
                       <td>
-                        <div style="font-weight:600;color:#0f172a;">${escapeHtml(s.name)}</div>
+                        <div style="font-weight:600;color:#f1f5f9;">${escapeHtml(s.name)}</div>
                         <div style="font-size:11.5px;color:#64748b;">${s.completedWorksheets}/${s.totalWorksheets} worksheets</div>
                       </td>
-                      <td class="tabular"><strong>${s.averageMarks}%</strong> <span style="color:#64748b;font-size:11.5px;">(${s.marksAwarded}/${s.maxMarks})</span></td>
+                      <td class="tabular"><strong>${s.averageMarks}%</strong> <span style="color:#94a3b8;font-size:11.5px;">(${s.marksAwarded}/${s.maxMarks})</span></td>
                       <td class="tabular"><strong>${s.overallAccuracy}%</strong></td>
                       <td><span class="badge badge-good">${escapeHtml(s.strongestTopic)} (${s.strongestTopicAccuracy}%)</span></td>
                       <td><span class="badge ${s.weakestTopicAccuracy < 60 ? "badge-critical" : "badge-attention"}">${escapeHtml(s.weakestTopic)} (${s.weakestTopicAccuracy}%)</span></td>
@@ -220,12 +220,12 @@
           </div>
           <div class="kpi-card">
             <div class="kpi-top"><span class="kpi-label">Strongest Topic</span></div>
-            <div class="kpi-value" style="font-size:18px;color:#059669;">${escapeHtml(s.strongestTopic)}</div>
+            <div class="kpi-value" style="font-size:18px;color:#4ade80;">${escapeHtml(s.strongestTopic)}</div>
             <div class="kpi-meta">${s.strongestTopicAccuracy}% accuracy</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-top"><span class="kpi-label">Weakest Topic</span></div>
-            <div class="kpi-value" style="font-size:18px;color:${s.weakestTopicAccuracy < 60 ? "#dc2626" : "#d97706"};">${escapeHtml(s.weakestTopic)}</div>
+            <div class="kpi-value" style="font-size:18px;color:${s.weakestTopicAccuracy < 60 ? "#f87171" : "#fbbf24"};">${escapeHtml(s.weakestTopic)}</div>
             <div class="kpi-meta">${s.weakestTopicAccuracy}% accuracy · ${statusBadge(s.status, s.statusLabel)}</div>
           </div>
         </section>
@@ -256,15 +256,15 @@
                 ${data.worksheetHistory
                   .map(
                     (ws) => `
-                  <div style="padding:12px 14px;border:1px solid #e2e8f0;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;" data-open-ws="${escapeHtml(ws.worksheetId)}">
+                  <div style="padding:12px 14px;background:#0b1120;border:1px solid #334155;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;" data-open-ws="${escapeHtml(ws.worksheetId)}">
                     <div>
-                      <div style="font-weight:600;color:#0f172a;">${escapeHtml(ws.worksheetId)}: ${escapeHtml(ws.title)}</div>
-                      <div style="font-size:12px;color:#64748b;">Due: ${escapeHtml(ws.submissionDate)} ${ws.submittedAt ? `· Submitted ${escapeHtml(formatDateTime(ws.submittedAt))}` : ""}</div>
+                      <div style="font-weight:600;color:#f1f5f9;">${escapeHtml(ws.worksheetId)}: ${escapeHtml(ws.title)}</div>
+                      <div style="font-size:12px;color:#94a3b8;">Due: ${escapeHtml(ws.submissionDate)} ${ws.submittedAt ? `· Submitted ${escapeHtml(formatDateTime(ws.submittedAt))}` : ""}</div>
                     </div>
                     <div style="text-align:right;">
                       ${
                         ws.status === "Completed"
-                          ? `<div class="tabular" style="font-weight:700;">${ws.marksObtained}/${ws.maxMarks} (${ws.percentage}%)</div>
+                          ? `<div class="tabular" style="font-weight:700;color:#f1f5f9;">${ws.marksObtained}/${ws.maxMarks} (${ws.percentage}%)</div>
                              <span class="badge ${ws.accuracy >= 75 ? "badge-good" : ws.accuracy >= 60 ? "badge-attention" : "badge-critical"}">${ws.accuracy}% acc</span>`
                           : `<span class="badge badge-neutral">Not Submitted</span>`
                       }
@@ -307,8 +307,8 @@
                     <td><span class="badge badge-neutral">${escapeHtml(r.worksheetId)}</span></td>
                     <td><strong>${escapeHtml(r.topic)}</strong></td>
                     <td style="max-width:300px;">
-                      <div style="font-weight:600;font-size:12px;color:#4f46e5;">${escapeHtml(r.questionId)}</div>
-                      <div style="font-size:12.5px;color:#334155;">${escapeHtml(r.questionText)}</div>
+                      <div class="mono" style="font-weight:600;font-size:12px;color:#818cf8;">${escapeHtml(r.questionId)}</div>
+                      <div style="font-size:12.5px;color:#cbd5e1;">${escapeHtml(r.questionText)}</div>
                     </td>
                     <td><span class="answer-chip ${r.isCorrect ? "correct" : "incorrect"}">${escapeHtml(r.submittedAnswer)}</span></td>
                     <td><span class="answer-chip expected">${escapeHtml(r.correctAnswer)}</span></td>
@@ -364,7 +364,7 @@
             label: "Student Accuracy (%)",
             data: topicBreakdown.map((t) => t.accuracy),
             backgroundColor: topicBreakdown.map((t) =>
-              t.accuracy >= 75 ? "#10b981" : t.accuracy >= 60 ? "#f59e0b" : "#ef4444"
+              t.accuracy >= 75 ? "#4ade80" : t.accuracy >= 60 ? "#fbbf24" : "#f87171"
             ),
             borderRadius: 6,
             barThickness: 28
@@ -376,8 +376,8 @@
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          y: { min: 0, max: 100, ticks: { callback: (v) => `${v}%` }, grid: { color: "#f1f5f9" } },
-          x: { grid: { display: false } }
+          y: { min: 0, max: 100, ticks: { color: "#64748b", callback: (v) => `${v}%` }, grid: { color: "#1e293b" }, border: { display: false } },
+          x: { ticks: { color: "#94a3b8" }, grid: { display: false }, border: { display: false } }
         }
       }
     });

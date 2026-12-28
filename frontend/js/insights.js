@@ -1,5 +1,5 @@
 /**
- * Class Insights Module — Topic Analysis & Drill-Down
+ * Class Insights Module — Stitch Dark-Mode Topic Matrix & Deep-Dive View
  */
 (function (global) {
   const { escapeHtml, statusBadge, renderLoading, renderError } = global.ClassPulseAPI;
@@ -12,6 +12,13 @@
     }
   }
 
+  function dotClass(topic) {
+    if (topic.status === "critical") return "critical";
+    if (topic.accuracy >= 75) return "good";
+    if (topic.accuracy >= 70) return "blue";
+    return "attention";
+  }
+
   async function renderInsights(container, currentClass, options = {}) {
     container.innerHTML = renderLoading("Analyzing topic-level performance records...");
     destroyCharts();
@@ -20,144 +27,81 @@
       const overview = await global.ClassPulseAPI.getInsights(currentClass);
       const selectedTopic = options.topic || null;
 
-      let topicDetail = null;
       if (selectedTopic) {
-        topicDetail = await global.ClassPulseAPI.getTopicDetail(selectedTopic, currentClass);
-      }
-
-      container.innerHTML = `
-        <div class="demo-strip">
-          <div>
-            <strong>Topic Performance Matrix (${escapeHtml(overview.className)}):</strong>
-            Class overall accuracy is <strong>${overview.classAverageAccuracy}%</strong>. Click any topic card or row to trace difficult questions and student answers.
-          </div>
-          <span class="badge badge-neutral">${escapeHtml(overview.datasetLabel)}</span>
-        </div>
-
-        <!-- 5 Topic Cards -->
-        <section class="topic-cards-grid" aria-label="Topics Summary">
-          ${overview.topics
-            .map((t) => {
-              const isSelected = selectedTopic && selectedTopic.toLowerCase() === t.topic.toLowerCase();
-              const color =
-                t.status === "good" ? "#059669" : t.status === "attention" ? "#d97706" : "#dc2626";
-              return `
-                <button class="topic-card ${isSelected ? "selected" : ""}" data-select-topic="${escapeHtml(t.topic)}">
-                  <div class="topic-card-top">
-                    <span class="topic-card-name">${escapeHtml(t.topic)}</span>
-                    ${statusBadge(t.status, t.status === "good" ? "Good" : t.status === "attention" ? "Attention" : "Critical")}
-                  </div>
-                  <div class="topic-card-acc" style="color:${color};">${t.accuracy}%</div>
-                  <div class="topic-card-meta">
-                    <span>${t.correctCount}/${t.totalAttempts} correct</span>
-                    <span>${t.studentsStruggling} struggling</span>
-                  </div>
-                </button>
-              `;
-            })
-            .join("")}
-        </section>
-
-        ${
-          topicDetail
-            ? renderTopicDetailSection(topicDetail)
-            : renderAllTopicsTable(overview)
-        }
-      `;
-
-      // Bind topic card clicks
-      container.querySelectorAll("[data-select-topic]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const t = btn.getAttribute("data-select-topic");
-          renderInsights(container, currentClass, { topic: t });
-        });
-      });
-
-      // Bind table row clicks
-      container.querySelectorAll("[data-topic-row]").forEach((row) => {
-        row.addEventListener("click", () => {
-          const t = row.getAttribute("data-topic-row");
-          renderInsights(container, currentClass, { topic: t });
-        });
-      });
-
-      // Bind Back to All Topics button
-      const backBtn = document.getElementById("backToAllTopicsBtn");
-      if (backBtn) {
-        backBtn.addEventListener("click", () => {
-          renderInsights(container, currentClass, { topic: null });
-        });
-      }
-
-      // Bind question response traceability buttons
-      container.querySelectorAll("[data-trace-question]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const qId = btn.getAttribute("data-trace-question");
-          const topicName = topicDetail ? topicDetail.summary.topic : "Topic";
-          global.ClassPulseApp.openQuestionTraceabilityDrawer(
-            qId,
-            `Dashboard → ${topicName} → ${qId} → Student Responses`
-          );
-        });
-      });
-
-      // Bind struggling student click -> Student detail
-      container.querySelectorAll("[data-open-student]").forEach((el) => {
-        el.addEventListener("click", () => {
-          const studentId = el.getAttribute("data-open-student");
-          global.ClassPulseApp.navigate("students", { studentId });
-        });
-      });
-
-      if (topicDetail) {
-        renderTopicDistributionChart(topicDetail.responseDistribution);
+        const topicDetail = await global.ClassPulseAPI.getTopicDetail(selectedTopic, currentClass);
+        renderTopicDetailView(container, currentClass, overview, topicDetail);
+      } else {
+        renderTopicsMatrixView(container, currentClass, overview);
       }
     } catch (err) {
       container.innerHTML = renderError(err.message, "window.ClassPulseApp.refreshCurrentView()");
     }
   }
 
-  function renderAllTopicsTable(overview) {
-    return `
+  function renderTopicsMatrixView(container, currentClass, overview) {
+    const weakest = overview.topics[0];
+
+    container.innerHTML = `
+      <section class="hero-header">
+        <div>
+          <h2 class="hero-title">Class Insights</h2>
+          <p class="hero-subtitle">Understand how your students are performing across different learning topics.</p>
+        </div>
+        <div class="hero-chips">
+          <span class="context-chip">Class Avg: <strong class="tabular" style="color:#f1f5f9;">${overview.classAverageAccuracy}%</strong></span>
+          <span class="badge badge-neutral">${escapeHtml(overview.datasetLabel)}</span>
+        </div>
+      </section>
+
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 class="card-title">All Topics Breakdown</h3>
-            <p class="card-subtitle">Select a topic to inspect question-wise error rates and struggling students</p>
+            <h3 class="card-title">Curriculum Topics — ${escapeHtml(overview.className)}</h3>
           </div>
+          <span style="font-size:12px;color:#94a3b8;">Sorted by lowest accuracy first</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Topic</th>
-                <th>Accuracy</th>
-                <th>vs. Class Avg</th>
-                <th>Correct Responses</th>
-                <th>Incorrect Responses</th>
-                <th>Students Struggling</th>
-                <th>Performance Status</th>
-                <th>Action</th>
+                <th style="min-width:190px;">Accuracy</th>
+                <th>Correct</th>
+                <th>Incorrect</th>
+                <th>Struggling</th>
+                <th>Status</th>
+                <th style="text-align:right;">Action</th>
               </tr>
             </thead>
             <tbody>
               ${overview.topics
-                .map((t) => {
-                  const sign = t.diffFromClassAvg >= 0 ? "+" : "";
+                .map((t, idx) => {
+                  const dc = dotClass(t);
+                  const isTopGap = idx === 0;
                   return `
-                    <tr class="clickable-row" data-topic-row="${escapeHtml(t.topic)}">
-                      <td><strong>${escapeHtml(t.topic)}</strong></td>
-                      <td class="tabular"><strong>${t.accuracy}%</strong></td>
-                      <td class="tabular" style="color:${
-                        t.diffFromClassAvg < 0 ? "#dc2626" : "#059669"
-                      };">${sign}${t.diffFromClassAvg}%</td>
-                      <td class="tabular">${t.correctCount}</td>
-                      <td class="tabular">${t.incorrectCount}</td>
-                      <td class="tabular">${t.studentsStruggling} students</td>
-                      <td>${statusBadge(t.status, t.statusLabel)}</td>
+                    <tr class="clickable-row ${isTopGap ? "hardest-row" : ""}" data-topic-row="${escapeHtml(t.topic)}">
                       <td>
-                        <button class="btn btn-secondary btn-sm">Analyze Topic →</button>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                          <span class="topic-dot ${dc}"></span>
+                          <strong style="color:${isTopGap ? "#818cf8" : "#f1f5f9"};">${escapeHtml(t.topic)}</strong>
+                        </div>
+                      </td>
+                      <td>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                          <div class="progress-track" style="flex:1;min-width:90px;">
+                            <div class="progress-fill ${dc}" style="width:${t.accuracy}%"></div>
+                          </div>
+                          <span class="tabular" style="font-weight:600;width:46px;text-align:right;">${t.accuracy}%</span>
+                        </div>
+                      </td>
+                      <td class="tabular">${t.correctCount}</td>
+                      <td class="tabular" style="color:${t.status === "critical" ? "#f87171" : "#f1f5f9"};">${t.incorrectCount}</td>
+                      <td class="tabular" style="font-weight:600;">${t.studentsStruggling} students</td>
+                      <td>${statusBadge(t.status, t.status === "critical" ? "Critical Gap" : t.status === "attention" ? "Needs Attention" : "On Track")}</td>
+                      <td style="text-align:right;">
+                        <button class="btn ${isTopGap ? "btn-primary" : "btn-secondary"} btn-sm">
+                          Analyze Topic ${isTopGap ? "→" : ""}
+                        </button>
                       </td>
                     </tr>
                   `;
@@ -167,71 +111,200 @@
           </table>
         </div>
       </div>
+
+      ${
+        weakest
+          ? `
+        <section class="topic-preview-card">
+          <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#818cf8;margin-bottom:4px;">
+              Selected Topic · Priority Diagnostic Preview
+            </div>
+            <h3 style="margin:0 0 6px;font-size:18px;font-weight:700;color:#f1f5f9;">
+              ${escapeHtml(weakest.topic)} — Diagnostic Preview
+            </h3>
+            <p style="margin:0;font-size:13.5px;color:#94a3b8;max-width:680px;">
+              ${weakest.studentsStruggling} of ${weakest.studentsEvaluated} students scored below 60% on ${escapeHtml(weakest.topic)}.
+              ${
+                weakest.hardestQuestion
+                  ? `Question <strong>${escapeHtml(weakest.hardestQuestion.id)}</strong> (${escapeHtml(weakest.hardestQuestion.subtopic)}) has the lowest accuracy at <strong>${weakest.hardestQuestion.accuracy}%</strong>.`
+                  : ""
+              }
+            </p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="openWeakestDeepDiveBtn">
+              Open ${escapeHtml(weakest.topic)} Deep-Dive →
+            </button>
+            <button class="btn btn-secondary" id="openWeakestWorkbenchBtn">
+              Trace in Workbench
+            </button>
+          </div>
+        </section>
+      `
+          : ""
+      }
     `;
+
+    container.querySelectorAll("[data-topic-row]").forEach((row) => {
+      row.addEventListener("click", () => {
+        renderInsights(container, currentClass, { topic: row.getAttribute("data-topic-row") });
+      });
+    });
+
+    const deepDiveBtn = document.getElementById("openWeakestDeepDiveBtn");
+    if (deepDiveBtn && weakest) {
+      deepDiveBtn.addEventListener("click", () => {
+        renderInsights(container, currentClass, { topic: weakest.topic });
+      });
+    }
+
+    const wbBtn = document.getElementById("openWeakestWorkbenchBtn");
+    if (wbBtn && weakest) {
+      wbBtn.addEventListener("click", () => {
+        global.ClassPulseApp.navigate("workbench", {
+          topic: weakest.topic,
+          questionId: weakest.hardestQuestion ? weakest.hardestQuestion.id : null
+        });
+      });
+    }
   }
 
-  function renderTopicDetailSection(detail) {
+  function renderTopicDetailView(container, currentClass, overview, detail) {
     const s = detail.summary;
     const hardest = detail.mostDifficultQuestion;
     const diffSign = s.diffFromClassAvg >= 0 ? "+" : "";
 
-    return `
+    container.innerHTML = `
       <div class="detail-header-bar">
-        <button class="back-link" id="backToAllTopicsBtn">
-          ← All Topics Overview
-        </button>
-        <div class="badge badge-indigo">Trace Path: Class Insights → ${escapeHtml(s.topic)}</div>
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+            <h2 class="hero-title" style="margin:0;">${escapeHtml(s.topic)}</h2>
+            ${statusBadge(s.status, s.status === "critical" ? "Critical Gap" : s.status === "attention" ? "Needs Attention" : "Good Performance")}
+          </div>
+          <p class="hero-subtitle">Detailed analysis of student understanding and question-level performance.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="backToAllTopicsBtn">← Back to Class Insights</button>
+          <button class="btn btn-primary" id="openInWorkbenchBtn">Open in Source Workbench</button>
+        </div>
       </div>
 
-      <!-- Topic Detail Summary -->
-      <section class="charts-grid-2">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">${escapeHtml(s.topic)} — Topic Analysis</h3>
-              <p class="card-subtitle">Calculated from ${s.totalAttempts} recorded student responses across ${s.questionCount} questions</p>
-            </div>
-            ${statusBadge(s.status, s.statusLabel)}
-          </div>
-          <div class="card-body">
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;">
-              <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
-                <div style="font-size:11.5px;color:#64748b;">Topic Accuracy</div>
-                <div class="tabular" style="font-size:22px;font-weight:700;color:#0f172a;">${s.accuracy}%</div>
-              </div>
-              <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
-                <div style="font-size:11.5px;color:#64748b;">vs Class Avg (${detail.classAverageAccuracy}%)</div>
-                <div class="tabular" style="font-size:22px;font-weight:700;color:${
-                  s.diffFromClassAvg < 0 ? "#dc2626" : "#059669"
-                };">${diffSign}${s.diffFromClassAvg}%</div>
-              </div>
-              <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
-                <div style="font-size:11.5px;color:#64748b;">Students Struggling</div>
-                <div class="tabular" style="font-size:22px;font-weight:700;color:#0f172a;">${s.studentsStruggling}</div>
-              </div>
-            </div>
-
-            ${
-              hardest
-                ? `
-              <div class="spotlight-box">
-                <div class="spotlight-label">Most Difficult Question · ${escapeHtml(hardest.id)} (${escapeHtml(hardest.subtopic)})</div>
-                <div class="spotlight-question">${escapeHtml(hardest.text)}</div>
-                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-                  <div style="font-size:12.5px;color:#475569;">
-                    <strong>${hardest.accuracy}%</strong> accuracy · ${hardest.incorrectCount} incorrect of ${hardest.totalAttempts} attempts · Answer: <span class="answer-chip expected">${escapeHtml(hardest.correctAnswer)}</span>
-                  </div>
-                  <button class="btn btn-danger-outline btn-sm" data-trace-question="${escapeHtml(hardest.id)}">
-                    View Student Responses →
-                  </button>
-                </div>
-              </div>
-            `
-                : ""
-            }
+      <!-- 4 KPI Cards matching Stitch Topic Detail -->
+      <section class="kpi-grid-4">
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">Topic Accuracy</span></div>
+          <div class="kpi-value">${s.accuracy}%</div>
+          <div class="kpi-meta ${s.diffFromClassAvg < 0 ? "danger" : "success"}">
+            ${diffSign}${s.diffFromClassAvg}% vs Class Average (${detail.classAverageAccuracy}%)
           </div>
         </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">Students Struggling</span></div>
+          <div class="kpi-value">${s.studentsStruggling}</div>
+          <div class="kpi-meta warning">
+            ${Math.round((s.studentsStruggling / (s.studentsEvaluated || 1)) * 1000) / 10}% of ${escapeHtml(detail.className)}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">Total Attempts</span></div>
+          <div class="kpi-value">${s.totalAttempts}</div>
+          <div class="kpi-meta">${s.studentsEvaluated} students · ${s.questionCount} questions</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">Incorrect Responses</span></div>
+          <div class="kpi-value">${s.incorrectCount}</div>
+          <div class="kpi-meta danger">${(100 - s.accuracy).toFixed(1)}% incorrect response rate</div>
+        </div>
+      </section>
 
+      <!-- Indigo Conceptual Misconception Callout -->
+      ${
+        hardest
+          ? `
+        <section class="misconception-card">
+          <div class="misconception-left">
+            <div class="misconception-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+            </div>
+            <div>
+              <h3 style="margin:0 0 4px;font-size:15.5px;font-weight:600;color:#c7d2fe;">Conceptual Misconception Identified</h3>
+              <p style="margin:0;font-size:13.5px;color:#e2e8f0;line-height:1.5;">
+                Students are finding <strong>${escapeHtml(hardest.subtopic.toLowerCase())} (${escapeHtml(hardest.id)})</strong> particularly difficult — only <strong>${hardest.accuracy}% accuracy</strong> across ${hardest.totalAttempts} attempts (${hardest.incorrectCount} students incorrect).
+              </p>
+            </div>
+          </div>
+          <button class="btn btn-primary" data-trace-question="${escapeHtml(hardest.id)}">
+            View Student Responses →
+          </button>
+        </section>
+      `
+          : ""
+      }
+
+      <!-- Question-Level Analysis Table -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Question-Level Analysis</h3>
+            <p class="card-subtitle">${escapeHtml(s.topic)} · Sorted lowest accuracy first</p>
+          </div>
+          ${
+            hardest
+              ? `<span class="badge badge-critical">${escapeHtml(hardest.id)} has highest incorrect rate (${(100 - hardest.accuracy).toFixed(1)}%)</span>`
+              : ""
+          }
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Question</th>
+                <th>Concept &amp; Prompt</th>
+                <th>Attempts</th>
+                <th>Correct</th>
+                <th>Incorrect</th>
+                <th>Accuracy</th>
+                <th>Difficulty</th>
+                <th style="text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${detail.questions
+                .map((q, idx) => {
+                  const isHardest = idx === 0;
+                  return `
+                    <tr class="clickable-row ${isHardest ? "hardest-row" : ""}" data-trace-question="${escapeHtml(q.id)}">
+                      <td><strong class="mono" style="color:${isHardest ? "#f87171" : "#f1f5f9"};">${escapeHtml(q.id)}</strong></td>
+                      <td style="max-width:340px;">
+                        <div style="font-weight:600;color:#f1f5f9;">${escapeHtml(q.subtopic)}</div>
+                        <div style="font-size:12px;color:#94a3b8;">${escapeHtml(q.text)}</div>
+                      </td>
+                      <td class="tabular">${q.totalAttempts}</td>
+                      <td class="tabular" style="color:#4ade80;font-weight:600;">${q.correctCount}</td>
+                      <td class="tabular" style="color:#f87171;font-weight:600;">${q.incorrectCount}</td>
+                      <td class="tabular"><strong style="color:${q.accuracy < 60 ? "#f87171" : q.accuracy < 75 ? "#fbbf24" : "#4ade80"};">${q.accuracy}%</strong></td>
+                      <td>
+                        <span class="badge ${
+                          q.difficulty === "Hard" ? "badge-critical" : q.difficulty === "Medium" ? "badge-attention" : "badge-indigo"
+                        }">${escapeHtml(q.difficulty)}</span>
+                      </td>
+                      <td style="text-align:right;">
+                        <button class="btn ${isHardest ? "btn-primary" : "btn-secondary"} btn-sm" data-trace-question="${escapeHtml(q.id)}">
+                          Inspect Responses ${isHardest ? "→" : ""}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Response Distribution + Struggling Students -->
+      <section class="charts-grid-2">
         <div class="card">
           <div class="card-header">
             <div>
@@ -240,115 +313,83 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="chart-container" style="height:240px;"><canvas id="topicDistChart"></canvas></div>
+            <div class="chart-container" style="height:220px;"><canvas id="topicDistChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Students Who Struggled (${detail.strugglingStudents.length})</h3>
+              <p class="card-subtitle">Scoring below 60% in ${escapeHtml(s.topic)} — click to open profile</p>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
+            ${
+              detail.strugglingStudents.length === 0
+                ? `<div class="empty-state">No students scored below 60% in ${escapeHtml(s.topic)}.</div>`
+                : `
+              <table class="compact-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>${escapeHtml(s.topic)} Acc</th>
+                    <th>Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${detail.strugglingStudents
+                    .map(
+                      (st) => `
+                    <tr class="clickable-row" data-open-student="${escapeHtml(st.id)}">
+                      <td>
+                        <strong>${escapeHtml(st.name)}</strong>
+                        <div class="mono" style="font-size:11px;color:#64748b;">${escapeHtml(st.id)}</div>
+                      </td>
+                      <td><span class="badge badge-critical">${st.topicAccuracy}%</span></td>
+                      <td class="tabular">${st.correctCount}/${st.totalAttempts}</td>
+                    </tr>
+                  `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            `
+            }
           </div>
         </div>
       </section>
-
-      <!-- Question-wise Accuracy Table -->
-      <div class="card" style="margin-bottom:20px;">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">Question-Wise Accuracy in ${escapeHtml(s.topic)}</h3>
-            <p class="card-subtitle">Click any question to inspect individual student answers and source worksheet records</p>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Question ID</th>
-                <th>Subtopic &amp; Prompt</th>
-                <th>Worksheet</th>
-                <th>Correct Answer</th>
-                <th>Accuracy</th>
-                <th>Correct / Incorrect</th>
-                <th>Traceability</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${detail.questions
-                .map(
-                  (q) => `
-                  <tr class="clickable-row" data-trace-question="${escapeHtml(q.id)}">
-                    <td><strong>${escapeHtml(q.id)}</strong></td>
-                    <td style="max-width:340px;">
-                      <div style="font-weight:600;color:#0f172a;">${escapeHtml(q.subtopic)}</div>
-                      <div style="font-size:12px;color:#475569;">${escapeHtml(q.text)}</div>
-                    </td>
-                    <td><span class="badge badge-neutral">${escapeHtml(q.worksheetId)}</span></td>
-                    <td><span class="answer-chip expected">${escapeHtml(q.correctAnswer)}</span></td>
-                    <td class="tabular">
-                      <strong style="color:${
-                        q.accuracy < 60 ? "#dc2626" : q.accuracy < 75 ? "#d97706" : "#059669"
-                      };">${q.accuracy}%</strong>
-                    </td>
-                    <td class="tabular">${q.correctCount} / ${q.incorrectCount}</td>
-                    <td>
-                      <button class="btn btn-primary btn-sm" data-trace-question="${escapeHtml(q.id)}">View Responses</button>
-                    </td>
-                  </tr>
-                `
-                )
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Students Who Struggled -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">Students Who Struggled in ${escapeHtml(s.topic)} (${detail.strugglingStudents.length})</h3>
-            <p class="card-subtitle">Students scoring below 60% accuracy in ${escapeHtml(s.topic)} — click a student to inspect full profile</p>
-          </div>
-        </div>
-        ${
-          detail.strugglingStudents.length === 0
-            ? `<div class="empty-state">No students scored below 60% in ${escapeHtml(s.topic)}.</div>`
-            : `
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Student ID</th>
-                  <th>Student Name</th>
-                  <th>${escapeHtml(s.topic)} Accuracy</th>
-                  <th>Score</th>
-                  <th>Missed Questions</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${detail.strugglingStudents
-                  .map(
-                    (st) => `
-                    <tr class="clickable-row" data-open-student="${escapeHtml(st.id)}">
-                      <td>${escapeHtml(st.id)}</td>
-                      <td><strong>${escapeHtml(st.name)}</strong></td>
-                      <td class="tabular"><span class="badge badge-critical">${st.topicAccuracy}%</span></td>
-                      <td class="tabular">${st.correctCount}/${st.totalAttempts} correct</td>
-                      <td>
-                        ${st.incorrectQuestions
-                          .map(
-                            (iq) =>
-                              `<span class="answer-chip incorrect" style="margin-right:4px;">${escapeHtml(iq.questionId)}: ${escapeHtml(iq.submittedAnswer)}</span>`
-                          )
-                          .join("")}
-                      </td>
-                      <td><button class="btn btn-secondary btn-sm">Inspect Student →</button></td>
-                    </tr>
-                  `
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
-        `
-        }
-      </div>
     `;
+
+    document.getElementById("backToAllTopicsBtn").addEventListener("click", () => {
+      renderInsights(container, currentClass, { topic: null });
+    });
+
+    document.getElementById("openInWorkbenchBtn").addEventListener("click", () => {
+      global.ClassPulseApp.navigate("workbench", {
+        topic: s.topic,
+        questionId: hardest ? hardest.id : null
+      });
+    });
+
+    container.querySelectorAll("[data-trace-question]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const qId = el.getAttribute("data-trace-question");
+        global.ClassPulseApp.openQuestionTraceabilityDrawer(
+          qId,
+          `Class Insights → ${s.topic} → ${qId} → Student Responses`
+        );
+      });
+    });
+
+    container.querySelectorAll("[data-open-student]").forEach((el) => {
+      el.addEventListener("click", () => {
+        global.ClassPulseApp.navigate("students", { studentId: el.getAttribute("data-open-student") });
+      });
+    });
+
+    renderTopicDistributionChart(detail.responseDistribution);
   }
 
   function renderTopicDistributionChart(dist) {
@@ -362,18 +403,18 @@
         datasets: [
           {
             data: [dist.correct, dist.incorrect],
-            backgroundColor: ["#10b981", "#ef4444"],
-            borderColor: "#ffffff",
-            borderWidth: 2
+            backgroundColor: ["#4ade80", "#f87171"],
+            borderColor: "#111827",
+            borderWidth: 3
           }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: "65%",
+        cutout: "68%",
         plugins: {
-          legend: { position: "bottom", labels: { boxWidth: 12 } }
+          legend: { position: "bottom", labels: { color: "#cbd5e1", boxWidth: 12 } }
         }
       }
     });

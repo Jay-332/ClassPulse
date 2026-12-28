@@ -10,6 +10,13 @@ backend/.env
 backend/.env.*
 !backend/.env.example
 
+# Firebase / Google Cloud credentials & debug logs
+*firebase-adminsdk*.json
+*serviceAccount*.json
+service-account*.json
+firebase-debug.log*
+firestore-debug.log*
+
 # Vercel deployment output
 .vercel/
 

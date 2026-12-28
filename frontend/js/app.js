@@ -23,6 +23,10 @@
       title: "Class Insights",
       breadcrumb: "Topic-Level Performance & Gap Identification"
     },
+    workbench: {
+      title: "Source Workbench",
+      breadcrumb: "Insight → Question → Student Responses → Original Source Record"
+    },
     students: {
       title: "Students",
       breadcrumb: "Individual Student Mastery & Response Records"
@@ -74,6 +78,7 @@
 
     if (global.ClassPulseDashboard) global.ClassPulseDashboard.destroyCharts();
     if (global.ClassPulseInsights) global.ClassPulseInsights.destroyCharts();
+    if (global.ClassPulseWorkbench) global.ClassPulseWorkbench.destroyCharts();
     if (global.ClassPulseStudents) global.ClassPulseStudents.destroyCharts();
 
     switch (appState.currentPage) {
@@ -82,6 +87,9 @@
         break;
       case "insights":
         global.ClassPulseInsights.render(container, cls, opts);
+        break;
+      case "workbench":
+        global.ClassPulseWorkbench.render(container, cls, opts);
         break;
       case "students":
         global.ClassPulseStudents.render(container, cls, opts);
@@ -107,12 +115,22 @@
   /* ========================================================================
      DATA TRACEABILITY DRAWER: Question -> Student Responses -> Worksheet
      ======================================================================== */
+  let drawerChartInstance = null;
+
+  function destroyDrawerChart() {
+    if (drawerChartInstance) {
+      drawerChartInstance.destroy();
+      drawerChartInstance = null;
+    }
+  }
+
   function showDrawer() {
     document.getElementById("traceDrawerBackdrop").classList.remove("hidden");
     document.getElementById("traceDrawer").classList.remove("hidden");
   }
 
   function closeDrawer() {
+    destroyDrawerChart();
     document.getElementById("traceDrawerBackdrop").classList.add("hidden");
     document.getElementById("traceDrawer").classList.add("hidden");
   }
@@ -123,8 +141,9 @@
   ) {
     const body = document.getElementById("drawerBody");
     document.getElementById("drawerTraceChain").textContent = traceChain;
-    document.getElementById("drawerTitle").textContent = `Question ${questionId} — Source Response Trace`;
+    document.getElementById("drawerTitle").textContent = `Question ${questionId} — Response Inspection`;
     body.innerHTML = renderLoading("Tracing question records and student responses...");
+    destroyDrawerChart();
     showDrawer();
 
     try {
@@ -133,83 +152,117 @@
       const sum = data.summary;
 
       let activeFilter = "all";
+      let selectedRespId = data.responses[0]?.responseId || null;
 
       function renderDrawerContent() {
+        destroyDrawerChart();
         const filtered = data.responses.filter((r) => {
           if (activeFilter === "incorrect") return !r.isCorrect;
           if (activeFilter === "correct") return r.isCorrect;
           return true;
         });
+        const selectedResp =
+          data.responses.find((r) => r.responseId === selectedRespId) || filtered[0] || null;
+        if (selectedResp) selectedRespId = selectedResp.responseId;
 
         body.innerHTML = `
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-              <div style="display:flex;gap:6px;align-items:center;">
-                <span class="badge badge-indigo">${escapeHtml(q.topic)}</span>
+          <div style="background:#0b1120;border:1px solid #334155;border-radius:12px;padding:16px 18px;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <span class="badge badge-indigo">${escapeHtml(q.worksheetId)} · ${escapeHtml(q.id)}</span>
+                <span class="badge badge-neutral">Topic: ${escapeHtml(q.topic)}</span>
                 <span class="badge badge-neutral">${escapeHtml(q.subtopic)}</span>
-                <span class="badge badge-neutral">${escapeHtml(q.difficulty)}</span>
               </div>
-              <button class="btn btn-secondary btn-sm" id="drawerOpenWorksheetBtn">
-                Original Worksheet (${escapeHtml(q.worksheetId)}) →
-              </button>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="badge badge-good mono">Correct: ${escapeHtml(q.correctAnswer)}</span>
+                <button class="btn btn-secondary btn-sm" id="drawerOpenWorksheetBtn">
+                  Original Worksheet (${escapeHtml(q.worksheetId)}) →
+                </button>
+              </div>
             </div>
-            <div style="font-size:15px;font-weight:600;color:#0f172a;margin-bottom:10px;">
+            <div style="font-size:15.5px;font-weight:600;color:#f1f5f9;margin-bottom:12px;line-height:1.45;">
               ${escapeHtml(q.text)}
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:#475569;">
-              <div>Correct Answer: <span class="answer-chip expected">${escapeHtml(q.correctAnswer)}</span></div>
-              <div>Max Marks: <strong>${q.maxMarks}</strong></div>
-              <div>Source: <strong>${escapeHtml(q.worksheetTitle)}</strong> (${escapeHtml(q.submissionDate)})</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+              <div style="padding:10px 12px;background:#111827;border:1px solid #1e293b;border-radius:8px;">
+                <div style="font-size:11px;color:#94a3b8;">Total Attempts</div>
+                <div class="tabular" style="font-size:18px;font-weight:700;color:#f1f5f9;">${sum.totalAttempts}</div>
+              </div>
+              <div style="padding:10px 12px;background:#052e16;border:1px solid #14532d;border-radius:8px;">
+                <div style="font-size:11px;color:#86efac;">Correct</div>
+                <div class="tabular" style="font-size:18px;font-weight:700;color:#4ade80;">${sum.correctResponses}</div>
+              </div>
+              <div style="padding:10px 12px;background:#2a0a0a;border:1px solid #7f1d1d;border-radius:8px;">
+                <div style="font-size:11px;color:#fca5a5;">Incorrect</div>
+                <div class="tabular" style="font-size:18px;font-weight:700;color:#f87171;">${sum.incorrectResponses}</div>
+              </div>
+              <div style="padding:10px 12px;background:#111827;border:1px solid #1e293b;border-radius:8px;">
+                <div style="font-size:11px;color:#94a3b8;">Accuracy</div>
+                <div class="tabular" style="font-size:18px;font-weight:700;color:${sum.accuracy < 60 ? "#f87171" : "#f1f5f9"};">${sum.accuracy}%</div>
+              </div>
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
-            <div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;">
-              <div style="font-size:11px;color:#64748b;">Total Attempts</div>
-              <div class="tabular" style="font-size:18px;font-weight:700;">${sum.totalAttempts}</div>
+          <div class="drawer-insight-grid">
+            <div style="background:#0b1120;border:1px solid #334155;border-radius:12px;padding:14px 16px;">
+              <div style="font-size:13px;font-weight:600;color:#f1f5f9;margin-bottom:8px;">Response Breakdown</div>
+              <div style="position:relative;height:140px;width:100%;"><canvas id="drawerBreakdownChart"></canvas></div>
             </div>
-            <div style="padding:10px 12px;border:1px solid #a7f3d0;background:#ecfdf5;border-radius:8px;">
-              <div style="font-size:11px;color:#059669;">Correct</div>
-              <div class="tabular" style="font-size:18px;font-weight:700;color:#059669;">${sum.correctResponses}</div>
-            </div>
-            <div style="padding:10px 12px;border:1px solid #fecaca;background:#fef2f2;border-radius:8px;">
-              <div style="font-size:11px;color:#dc2626;">Incorrect</div>
-              <div class="tabular" style="font-size:18px;font-weight:700;color:#dc2626;">${sum.incorrectResponses}</div>
-            </div>
-            <div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;">
-              <div style="font-size:11px;color:#64748b;">Accuracy</div>
-              <div class="tabular" style="font-size:18px;font-weight:700;">${sum.accuracy}%</div>
+            <div style="background:#0b1120;border:1px solid #334155;border-radius:12px;padding:14px 16px;">
+              <div style="font-size:13px;font-weight:600;color:#f1f5f9;margin-bottom:10px;">Common Incorrect Answers</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${
+                  sum.commonWrongAnswers && sum.commonWrongAnswers.length > 0
+                    ? sum.commonWrongAnswers
+                        .map(
+                          (w) => `
+                      <div class="common-wrong-row">
+                        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                          <span class="answer-chip incorrect">${escapeHtml(w.answer)}</span>
+                          <span style="font-size:12px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Frequent misconception</span>
+                        </div>
+                        <span class="tabular" style="font-size:12px;font-weight:600;color:#f1f5f9;flex-shrink:0;">${w.count} students</span>
+                      </div>
+                    `
+                        )
+                        .join("")
+                    : `<div style="font-size:12.5px;color:#94a3b8;">No incorrect answers recorded.</div>`
+                }
+              </div>
             </div>
           </div>
 
           ${
-            sum.commonWrongAnswers && sum.commonWrongAnswers.length > 0
+            selectedResp
               ? `
-            <div style="margin-bottom:16px;font-size:12.5px;color:#475569;">
-              <strong>Most Frequent Wrong Answers:</strong>
-              ${sum.commonWrongAnswers
-                .map(
-                  (w) =>
-                    `<span class="answer-chip incorrect" style="margin-left:6px;">${escapeHtml(w.answer)} (${w.count})</span>`
-                )
-                .join("")}
+            <div style="background:#0b1120;border:1px solid #3730a3;border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#818cf8;margin-bottom:2px;">Original Source Record · ${escapeHtml(selectedResp.responseId)}</div>
+                <div style="font-size:14px;font-weight:700;color:#f1f5f9;">${escapeHtml(selectedResp.studentName)} <span class="mono" style="font-size:11.5px;font-weight:500;color:#94a3b8;">(${escapeHtml(selectedResp.studentId)})</span></div>
+                <div style="font-size:12px;color:#94a3b8;">Submitted ${escapeHtml(formatDateTime(selectedResp.submittedAt))} · Marks: <strong style="color:#f1f5f9;">${selectedResp.marksAwarded}/${selectedResp.maxMarks}</strong></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="answer-chip ${selectedResp.isCorrect ? "correct" : "incorrect"}">Sub: ${escapeHtml(selectedResp.submittedAnswer)}</span>
+                <span class="answer-chip expected">Exp: ${escapeHtml(selectedResp.correctAnswer)}</span>
+                <button class="btn btn-secondary btn-sm" id="drawerInspectStudentBtn">Open Profile →</button>
+              </div>
             </div>
           `
               : ""
           }
 
           <div class="toolbar" style="margin-bottom:10px;">
-            <div style="font-weight:700;font-size:13.5px;color:#0f172a;">Student Responses (${filtered.length})</div>
+            <div style="font-weight:600;font-size:14px;color:#f1f5f9;">Individual Student Responses (${filtered.length})</div>
             <div class="toolbar-group">
-              <button class="btn btn-sm ${activeFilter === "all" ? "btn-primary" : "btn-secondary"}" data-resp-filter="all">All (${data.responses.length})</button>
-              <button class="btn btn-sm ${activeFilter === "incorrect" ? "btn-primary" : "btn-secondary"}" data-resp-filter="incorrect">Incorrect (${sum.incorrectResponses})</button>
-              <button class="btn btn-sm ${activeFilter === "correct" ? "btn-primary" : "btn-secondary"}" data-resp-filter="correct">Correct (${sum.correctResponses})</button>
+              <button class="filter-pill ${activeFilter === "all" ? "active" : ""}" data-resp-filter="all">All (${data.responses.length})</button>
+              <button class="filter-pill ${activeFilter === "incorrect" ? "active" : ""}" data-resp-filter="incorrect">Incorrect (${sum.incorrectResponses})</button>
+              <button class="filter-pill ${activeFilter === "correct" ? "active" : ""}" data-resp-filter="correct">Correct (${sum.correctResponses})</button>
             </div>
           </div>
 
           <div class="card">
             <div class="table-wrap">
-              <table>
+              <table class="compact-table">
                 <thead>
                   <tr>
                     <th>Student Name</th>
@@ -223,15 +276,15 @@
                   ${filtered
                     .map(
                       (r) => `
-                    <tr class="clickable-row" data-drawer-student="${escapeHtml(r.studentId)}">
+                    <tr class="clickable-row ${selectedResp && r.responseId === selectedResp.responseId ? "hardest-row" : ""}" data-drawer-resp="${escapeHtml(r.responseId)}">
                       <td>
-                        <div style="font-weight:600;color:#0f172a;">${escapeHtml(r.studentName)}</div>
-                        <div style="font-size:11px;color:#64748b;">${escapeHtml(r.studentId)}</div>
+                        <div style="font-weight:600;color:#818cf8;">${escapeHtml(r.studentName)}</div>
+                        <div class="mono" style="font-size:11px;color:#64748b;">${escapeHtml(r.studentId)}</div>
                       </td>
                       <td><span class="answer-chip ${r.isCorrect ? "correct" : "incorrect"}">${escapeHtml(r.submittedAnswer)}</span></td>
                       <td><span class="answer-chip expected">${escapeHtml(r.correctAnswer)}</span></td>
                       <td class="tabular"><strong>${r.marksAwarded}</strong> / ${r.maxMarks}</td>
-                      <td style="font-size:12px;color:#64748b;">${escapeHtml(formatDateTime(r.submittedAt))}</td>
+                      <td style="font-size:12px;color:#94a3b8;">${escapeHtml(formatDateTime(r.submittedAt))}</td>
                     </tr>
                   `
                     )
@@ -242,10 +295,45 @@
           </div>
         `;
 
+        // Breakdown chart
+        const chartEl = document.getElementById("drawerBreakdownChart");
+        if (chartEl && typeof Chart !== "undefined") {
+          drawerChartInstance = new Chart(chartEl, {
+            type: "doughnut",
+            data: {
+              labels: [`Correct (${sum.correctResponses})`, `Incorrect (${sum.incorrectResponses})`],
+              datasets: [
+                {
+                  data: [sum.correctResponses, sum.incorrectResponses],
+                  backgroundColor: ["#4ade80", "#f87171"],
+                  borderColor: "#0b1120",
+                  borderWidth: 3
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: "66%",
+              plugins: {
+                legend: { position: "right", labels: { color: "#cbd5e1", boxWidth: 10, font: { size: 11.5 } } }
+              }
+            }
+          });
+        }
+
         document.getElementById("drawerOpenWorksheetBtn").addEventListener("click", () => {
           closeDrawer();
           navigate("worksheets", { worksheetId: q.worksheetId });
         });
+
+        const studentBtn = document.getElementById("drawerInspectStudentBtn");
+        if (studentBtn && selectedResp) {
+          studentBtn.addEventListener("click", () => {
+            closeDrawer();
+            navigate("students", { studentId: selectedResp.studentId });
+          });
+        }
 
         body.querySelectorAll("[data-resp-filter]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -254,11 +342,10 @@
           });
         });
 
-        body.querySelectorAll("[data-drawer-student]").forEach((row) => {
+        body.querySelectorAll("[data-drawer-resp]").forEach((row) => {
           row.addEventListener("click", () => {
-            const sid = row.getAttribute("data-drawer-student");
-            closeDrawer();
-            navigate("students", { studentId: sid });
+            selectedRespId = row.getAttribute("data-drawer-resp");
+            renderDrawerContent();
           });
         });
       }
@@ -276,13 +363,13 @@
     document.getElementById("drawerTitle").textContent = `${submission.studentName} — ${worksheet.title}`;
 
     body.innerHTML = `
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div style="background:#0b1120;border:1px solid #334155;border-radius:10px;padding:14px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
-          <div style="font-weight:700;color:#0f172a;">${escapeHtml(submission.studentName)} (${escapeHtml(submission.studentId)})</div>
-          <div style="font-size:12px;color:#64748b;">Submitted: ${escapeHtml(formatDateTime(submission.submittedAt))}</div>
+          <div style="font-weight:700;color:#f1f5f9;">${escapeHtml(submission.studentName)} <span class="mono" style="font-size:12px;font-weight:500;color:#94a3b8;">(${escapeHtml(submission.studentId)})</span></div>
+          <div style="font-size:12px;color:#94a3b8;">Submitted: ${escapeHtml(formatDateTime(submission.submittedAt))}</div>
         </div>
         <div style="text-align:right;">
-          <div class="tabular" style="font-size:18px;font-weight:700;">${submission.marksObtained} / ${submission.maxMarks} (${submission.percentage}%)</div>
+          <div class="tabular" style="font-size:18px;font-weight:700;color:#f1f5f9;">${submission.marksObtained} / ${submission.maxMarks} (${submission.percentage}%)</div>
           <button class="btn btn-secondary btn-sm" id="drawerGoStudentBtn" style="margin-top:4px;">Open Full Student Profile →</button>
         </div>
       </div>
@@ -304,8 +391,8 @@
                   (a) => `
                 <tr>
                   <td style="max-width:280px;">
-                    <div style="font-weight:600;font-size:12px;color:#4f46e5;">${escapeHtml(a.questionId)} · ${escapeHtml(a.topic)}</div>
-                    <div style="font-size:12.5px;color:#334155;">${escapeHtml(a.questionText)}</div>
+                    <div class="mono" style="font-weight:600;font-size:12px;color:#818cf8;">${escapeHtml(a.questionId)} · ${escapeHtml(a.topic)}</div>
+                    <div style="font-size:12.5px;color:#cbd5e1;">${escapeHtml(a.questionText)}</div>
                   </td>
                   <td><span class="answer-chip ${a.isCorrect ? "correct" : "incorrect"}">${escapeHtml(a.submittedAnswer)}</span></td>
                   <td><span class="answer-chip expected">${escapeHtml(a.correctAnswer)}</span></td>
@@ -346,10 +433,10 @@
               </span>
               <span class="badge badge-neutral">${escapeHtml(data.datasetLabel)}</span>
             </div>
-            <h2 style="margin:0 0 4px;font-size:17px;font-weight:700;color:#0f172a;">
+            <h2 style="margin:0 0 4px;font-size:17px;font-weight:700;color:#f1f5f9;">
               Actionable Teaching Recommendations for ${escapeHtml(data.className)}
             </h2>
-            <p style="margin:0;font-size:12.5px;color:#475569;">
+            <p style="margin:0;font-size:12.5px;color:#94a3b8;">
               Every recommendation strictly explains calculated dataset metrics. No statistics are invented or extrapolated.
             </p>
           </div>
@@ -376,9 +463,9 @@
                             ? "badge-attention"
                             : "badge-good"
                         }">${escapeHtml(rec.priority)} Priority</span>
-                        <span style="font-size:12px;color:#64748b;">Identified Learning Gap</span>
+                        <span style="font-size:12px;color:#94a3b8;">Identified Learning Gap</span>
                       </div>
-                      <h3 style="margin:0;font-size:16px;font-weight:700;color:#0f172a;">
+                      <h3 style="margin:0;font-size:16px;font-weight:700;color:#f1f5f9;">
                         ${escapeHtml(rec.learningGap)}
                       </h3>
                     </div>
@@ -397,19 +484,19 @@
                     </div>
                   </div>
 
-                  <p style="margin:0 0 12px;font-size:13.5px;color:#334155;line-height:1.55;">
+                  <p style="margin:0 0 12px;font-size:13.5px;color:#cbd5e1;line-height:1.55;">
                     ${escapeHtml(rec.explanation)}
                   </p>
 
                   <!-- Supporting Statistics Strip -->
-                  <div style="display:flex;flex-wrap:wrap;gap:18px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;">
-                    <div><span style="color:#64748b;">Topic Accuracy:</span> <strong class="tabular">${st.topicAccuracy}%</strong></div>
-                    <div><span style="color:#64748b;">vs Class Avg (${st.classAverageAccuracy}%):</span> <strong class="tabular">${diffSign}${st.diffFromClassAvg}%</strong></div>
-                    <div><span style="color:#64748b;">Students Struggling:</span> <strong class="tabular">${st.studentsStruggling}</strong></div>
-                    <div><span style="color:#64748b;">Responses:</span> <strong class="tabular">${st.correctResponses}/${st.totalAttempts} correct</strong></div>
+                  <div style="display:flex;flex-wrap:wrap;gap:18px;padding:10px 14px;background:#0b1120;border:1px solid #1e293b;border-radius:8px;font-size:12px;color:#f1f5f9;">
+                    <div><span style="color:#94a3b8;">Topic Accuracy:</span> <strong class="tabular">${st.topicAccuracy}%</strong></div>
+                    <div><span style="color:#94a3b8;">vs Class Avg (${st.classAverageAccuracy}%):</span> <strong class="tabular">${diffSign}${st.diffFromClassAvg}%</strong></div>
+                    <div><span style="color:#94a3b8;">Students Struggling:</span> <strong class="tabular">${st.studentsStruggling}</strong></div>
+                    <div><span style="color:#94a3b8;">Responses:</span> <strong class="tabular">${st.correctResponses}/${st.totalAttempts} correct</strong></div>
                     ${
                       st.hardestQuestionId
-                        ? `<div><span style="color:#64748b;">Hardest Question:</span> <strong class="tabular">${escapeHtml(st.hardestQuestionId)} (${st.hardestQuestionAccuracy}%)</strong></div>`
+                        ? `<div><span style="color:#94a3b8;">Hardest Question:</span> <strong class="tabular">${escapeHtml(st.hardestQuestionId)} (${st.hardestQuestionAccuracy}%)</strong></div>`
                         : ""
                     }
                   </div>
@@ -417,11 +504,11 @@
                   <div class="ai-rec-grid">
                     <div class="ai-action-box">
                       <div class="ai-action-label">Suggested Teaching Action</div>
-                      <div style="font-size:13px;color:#0f172a;">${escapeHtml(rec.suggestedAction)}</div>
+                      <div style="font-size:13px;color:#e2e8f0;">${escapeHtml(rec.suggestedAction)}</div>
                     </div>
                     <div class="ai-action-box">
                       <div class="ai-action-label">Recommended Practice Activity</div>
-                      <div style="font-size:13px;color:#0f172a;">${escapeHtml(rec.recommendedActivity)}</div>
+                      <div style="font-size:13px;color:#e2e8f0;">${escapeHtml(rec.recommendedActivity)}</div>
                     </div>
                   </div>
                 </article>
@@ -481,16 +568,16 @@
           </div>
           <div class="card-body">
             <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
-              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
-                <span style="color:#64748b;">Active Storage Provider</span>
-                <strong>Local JSON Repository (backend/data/*.json)</strong>
+              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #1e293b;">
+                <span style="color:#94a3b8;">Active Storage Provider</span>
+                <strong style="color:#f1f5f9;">Local JSON Repository (backend/data/*.json)</strong>
               </div>
-              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
-                <span style="color:#64748b;">Future Database Adapter</span>
-                <strong>Supabase PostgreSQL (Ready via analyticsService.js)</strong>
+              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #1e293b;">
+                <span style="color:#94a3b8;">Database Readiness</span>
+                <strong style="color:#f1f5f9;">Firebase Firestore Adapter Ready</strong>
               </div>
-              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
-                <span style="color:#64748b;">Backend Health Status</span>
+              <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #1e293b;">
+                <span style="color:#94a3b8;">Backend Health Status</span>
                 ${
                   health
                     ? `<span class="badge badge-good">Connected · ${escapeHtml(health.service)}</span>`
@@ -498,7 +585,7 @@
                 }
               </div>
               <div style="display:flex;justify-content:space-between;">
-                <span style="color:#64748b;">Gemini AI Integration</span>
+                <span style="color:#94a3b8;">Gemini AI Integration</span>
                 ${
                   health && health.geminiConfigured
                     ? `<span class="badge badge-good">API Key Configured</span>`
@@ -513,21 +600,21 @@
           <div class="card-header">
             <div>
               <h3 class="card-title">Backend API Endpoint (Deployment)</h3>
-              <p class="card-subtitle">Configure API URL when hosting frontend (Vercel) separately from backend (Render)</p>
+              <p class="card-subtitle">Configure API URL when hosting frontend separately from backend</p>
             </div>
           </div>
           <div class="card-body">
-            <label for="apiUrlInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:#475569;">
+            <label for="apiUrlInput" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:#94a3b8;">
               API Base URL
             </label>
-            <div style="display:flex;gap:8px;margin-bottom:10px;">
-              <input id="apiUrlInput" type="url" class="input-control" style="flex:1;" value="${escapeHtml(
+            <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+              <input id="apiUrlInput" type="url" class="input-control" style="flex:1;min-width:200px;" value="${escapeHtml(
                 global.ClassPulseAPI.getApiBaseUrl()
               )}" />
               <button class="btn btn-primary" id="saveApiUrlBtn">Save &amp; Test</button>
               <button class="btn btn-secondary" id="resetApiUrlBtn">Reset</button>
             </div>
-            <div id="apiTestStatus" style="font-size:12px;color:#64748b;"></div>
+            <div id="apiTestStatus" style="font-size:12px;color:#94a3b8;"></div>
           </div>
         </div>
       </section>
@@ -540,17 +627,17 @@
           </div>
         </div>
         <div class="card-body" style="display:flex;flex-wrap:wrap;gap:16px;">
-          <div style="flex:1;min-width:220px;padding:14px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;">
-            <strong style="color:#059669;">≥ 75% · Good Performance</strong>
-            <p style="margin:4px 0 0;font-size:12.5px;color:#065f46;">Students demonstrate solid mastery of the topic.</p>
+          <div style="flex:1;min-width:220px;padding:14px;border-radius:8px;background:#052e16;border:1px solid #14532d;">
+            <strong style="color:#4ade80;">≥ 75% · Good Performance</strong>
+            <p style="margin:4px 0 0;font-size:12.5px;color:#86efac;">Students demonstrate solid mastery of the topic.</p>
           </div>
-          <div style="flex:1;min-width:220px;padding:14px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;">
-            <strong style="color:#d97706;">60% – 74.9% · Needs Attention</strong>
-            <p style="margin:4px 0 0;font-size:12.5px;color:#92400e;">Targeted practice recommended on missed subtopics.</p>
+          <div style="flex:1;min-width:220px;padding:14px;border-radius:8px;background:#271a06;border:1px solid #78350f;">
+            <strong style="color:#fbbf24;">60% – 74.9% · Needs Attention</strong>
+            <p style="margin:4px 0 0;font-size:12.5px;color:#fde68a;">Targeted practice recommended on missed subtopics.</p>
           </div>
-          <div style="flex:1;min-width:220px;padding:14px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;">
-            <strong style="color:#dc2626;">&lt; 60% · Critical Learning Gap</strong>
-            <p style="margin:4px 0 0;font-size:12.5px;color:#991b1b;">Immediate whole-class or small-group intervention needed.</p>
+          <div style="flex:1;min-width:220px;padding:14px;border-radius:8px;background:#2a0a0a;border:1px solid #7f1d1d;">
+            <strong style="color:#f87171;">&lt; 60% · Critical Learning Gap</strong>
+            <p style="margin:4px 0 0;font-size:12.5px;color:#fca5a5;">Immediate whole-class or small-group intervention needed.</p>
           </div>
         </div>
       </div>
@@ -563,10 +650,10 @@
       statusEl.textContent = "Testing connection...";
       try {
         const res = await global.ClassPulseAPI.getHealth();
-        statusEl.style.color = "#059669";
+        statusEl.style.color = "#4ade80";
         statusEl.textContent = `Connected successfully to ${res.service} (${res.dataset}).`;
       } catch (e) {
-        statusEl.style.color = "#dc2626";
+        statusEl.style.color = "#f87171";
         statusEl.textContent = `Connection failed: ${e.message}`;
       }
     });
