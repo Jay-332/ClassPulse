@@ -162,6 +162,9 @@
                   <strong>${escapeHtml(priorityInsight.topic)}: ${priorityInsight.topicAccuracy}% accuracy</strong> — ${Math.abs(priorityInsight.differenceFromClassAvg)}% below class average (${priorityInsight.classAverageAccuracy}%).
                   ${priorityInsight.hardestQuestion ? `Inspect ${escapeHtml(priorityInsight.hardestQuestion.id)} (${escapeHtml(priorityInsight.hardestQuestion.subtopic.toLowerCase())}) responses.` : ""}
                 </p>
+                <div style="margin-top:8px;font-size:11.5px;color:#fde68a;opacity:0.88;">
+                  Demo path: Learning Gap → Question Responses → Original Worksheet Record
+                </div>
               </div>
             </div>
             <div class="priority-right">
@@ -286,7 +289,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:10px;font-size:11.5px;color:#94a3b8;">
               <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;"></span>0%</span>
-              <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#fbbf24;"></span>55%</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#fbbf24;"></span>58%</span>
               <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#818cf8;"></span>75%</span>
               <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#4ade80;"></span>100%</span>
             </div>
@@ -375,7 +378,7 @@
                       <td><strong style="color:#f1f5f9;">${escapeHtml(st.name)}</strong></td>
                       <td class="tabular" style="color:#f1f5f9;">${st.overallAccuracy}%</td>
                       <td style="color:#94a3b8;">${escapeHtml(st.weakestTopic)}</td>
-                      <td>${statusBadge(st.status, st.overallAccuracy < 45 ? "Critical" : "Attention")}</td>
+                      <td>${statusBadge(st.status, st.statusLabel)}</td>
                     </tr>
                   `
                     )
